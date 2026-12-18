@@ -276,6 +276,7 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         grid-template-columns: minmax(0, 1fr);
         overflow: hidden;
         overflow: clip;
+        overscroll-behavior: none;
         padding: 0;
         height: 100%;
     }
@@ -288,7 +289,7 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        overscroll-behavior: contain;
+        overscroll-behavior: none;
         scrollbar-width: none;
         -ms-overflow-style: none;
 
@@ -317,9 +318,14 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         overflow: hidden;
         overflow: clip;
         touch-action: none;
+        overscroll-behavior: none;
+        scrollbar-width: none;
+        -webkit-user-select: none;
+        user-select: none;
 
         display: flex;
         flex-direction: column;
+        flex-wrap: nowrap;
         align-items: stretch;
         gap: 8px;
 
@@ -394,4 +400,53 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
         background: var(--bg);
     }
 
+}
+
+/* iOS / PWA：鎖定外層視窗與工具列，只有 workspace-scroll 可以捲動。 */
+@media (max-width: 800px) {
+    html, body {
+        overscroll-behavior: none;
+        scrollbar-width: none;
+    }
+    body {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+    }
+    body.mobile-detail-open .app {
+        overflow: hidden;
+        overflow: clip;
+        overscroll-behavior: none;
+    }
+    body.mobile-detail-open .app > .workspace {
+        overflow: hidden;
+        overflow: clip;
+        overscroll-behavior: none;
+        height: 100%;
+        min-height: 0;
+    }
+    body .workspace > .editor-footer,
+    body .workspace > .editor-footer * {
+        touch-action: none;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    body.mobile-detail-open .app::-webkit-scrollbar,
+    body .workspace::-webkit-scrollbar,
+    body .workspace > .editor-footer::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+    /* 底部區域鎖定不等於禁用按鈕，點按仍可正常執行。 */
+    body .workspace > .editor-footer .actions,
+    body .workspace > .editor-footer .stats {
+        min-width: 0;
+    }
+    /* 手機不顯示備註 textarea 的原生拉伸控制柄。 */
+    .notes {
+        resize: none;
+    }
 }

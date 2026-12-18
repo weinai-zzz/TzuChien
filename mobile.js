@@ -28,6 +28,14 @@ if (mobile.addEventListener) {
 
 layoutEditorFooter();
 
+// iOS Safari/PWA 有時仍會把底部觸控拖曳交給外層視窗。
+// 只取消從工具列開始的移動手勢，不取消 touchstart / touchend，保留正常點按。
+footer.addEventListener('touchmove', event => {
+    if (mobile.matches && event.cancelable) event.preventDefault();
+}, { passive: false });
+footer.addEventListener('wheel', event => {
+    if (mobile.matches && event.cancelable) event.preventDefault();
+}, { passive: false });
 
   // Preserve the editor-collapse feature without hiding the initial writing surface.
   setEditorExpanded(true);
