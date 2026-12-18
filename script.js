@@ -107,7 +107,44 @@ document.addEventListener('pointerdown',e=>{if(!e.target.closest('.work-row'))cl
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeWorkSwipes();});
 const metaNames={song:'原曲名稱',artist:'原唱歌手',album:'專輯名稱',topic:'創作主題',source:'靈感來源'};
 function metaKeys(){return kind===kinds[1]?['song','artist','album']:kind===kinds[2]?['topic','source']:['topic'];}
-function buildMeta(r){$('extra-meta').replaceChildren();for(const k of metaKeys()){const l=document.createElement('label');l.textContent=metaNames[k];const i=document.createElement('input');i.id='meta-'+k;i.className='field-input';i.value=typeof r?.[k]==='string'?r[k]:'';i.oninput=changed;l.append(i);$('extra-meta').append(l);}}
+// 歌手、專輯選項取自目前帳號（或本機）的作品；沿用原有文字欄位及儲存格式。
+const dropdownMetaKeys=['artist','album'];
+function metaOptions(k,current){
+  return [...new Set([...records.map(r=>r[k]),current]
+    .filter(v=>typeof v==='string'&&v.trim()))]
+    .sort((a,b)=>a.localeCompare(b,'zh-TW',{numeric:true}));
+}
+function buildMeta(r){
+  const container=$('extra-meta');container.replaceChildren();
+  for(const k of metaKeys()){
+    const l=document.createElement('label');l.textContent=metaNames[k];
+    const i=document.createElement('input');
+    i.id='meta-'+k;i.className='field-input';i.value=typeof r?.[k]==='string'?r[k]:'';
+    i.oninput=()=>changed();
+    if(!dropdownMetaKeys.includes(k)){
+      l.htmlFor=i.id;l.append(i);container.append(l);continue;
+    }
+    const wrap=document.createElement('div');wrap.className='meta-dropdown';
+    const select=document.createElement('select');
+    select.id=i.id+'-select';select.className='field-select';l.htmlFor=select.id;
+    const options=metaOptions(k,i.value);
+    select.add(new Option('未選擇',''));
+    for(const value of options)select.add(new Option(value,value));
+    // 保留特殊選項值，避免與使用者輸入的真實名稱衝突。
+    let addValue='__new__';while(options.includes(addValue))addValue+='_';
+    select.add(new Option('＋ 新增'+metaNames[k],addValue));
+    select.value=options.includes(i.value)?i.value:'';
+    i.hidden=true;i.placeholder='輸入'+metaNames[k];
+    i.setAttribute('aria-label','新增'+metaNames[k]);
+    select.onchange=()=>{
+      const adding=select.value===addValue;
+      i.hidden=!adding;i.value=adding?'':select.value;
+      if(adding)i.focus();
+      changed();
+    };
+    wrap.append(l,select,i);container.append(wrap);
+  }
+}
 function cleanPrefs(p){const d=defaults();if(!p||typeof p!=='object')return d;const v=Array.isArray(p.visible)?d.visible.filter(k=>p.visible.includes(k)):d.visible;return {...d,visible:v.length?v:d.visible,layout:['tabs','stack','split'].includes(p.layout)?p.layout:d.layout,active:d.visible.includes(p.active)?p.active:d.active,pair:Array.isArray(p.pair)?p.pair.filter(k=>d.visible.includes(k)).slice(0,2):d.pair,font:Math.max(14,Math.min(26,Number(p.font)||16)),line:Math.max(1.4,Math.min(2.6,Number(p.line)||2)),numbers:p.numbers!==false,counts:p.counts!==false,sync:p.sync===true};}
 function fill(r,newKind=kinds[0]){firstWrittenAt=validTime(r?.first_written_at)||validTime(r?.created_at);selectedId=r?.id||null;kind=r?.kind||newKind;prefs=cleanPrefs(r?.prefs);for(const [k,e] of Object.entries(fields))e.value=typeof r?.[k]==='string'?r[k]:k==='status'?'草稿':'';buildMeta(r);$('kind-heading').textContent=kind;$('lyrics-heading').textContent=kind===kinds[1]?'中文填詞':kind===kinds[2]?'靈感內容':'歌詞內容';fields.lyrics.placeholder=kind===kinds[2]?'自由記下靈感…':'寫下你的歌詞…';$('korean-tools').classList.toggle('hidden',kind!==kinds[1]);$('section-tools').classList.toggle('hidden',kind===kinds[2]);$('convert-idea').classList.toggle('hidden',kind!==kinds[2]);$('delete-button').disabled=!selectedId;$('delete-label').textContent='刪除';dirty=false;applyPrefs();updateHeading();renderList();renderHistory();message(r?'作品已開啟。':'準備好開始創作了嗎？');if(loadError)message('原本的本機資料無法讀取，已停止覆寫以保護資料。','error');}
 // 收合僅影響窄螢幕的顯示，不重設欄位或未儲存修改。
@@ -207,7 +244,7 @@ function updateCounts(){for(const [k,a] of Object.entries(areas)){const g=a.prev
 let syncing=false;for(const a of Object.values(areas))a.addEventListener('scroll',()=>{a.previousElementSibling.scrollTop=a.scrollTop;if(syncing||!prefs.sync||kind!==kinds[1])return;syncing=true;for(const b of Object.values(areas))if(b!==a&&!b.closest('.lyric-pane').classList.contains('hidden')&&Math.abs(b.scrollTop-a.scrollTop)>1){b.scrollTop=a.scrollTop;b.previousElementSibling.scrollTop=b.scrollTop;}requestAnimationFrame(()=>syncing=false);});
 $$('.section-btn[data-section]').forEach(b=>b.onclick=()=>{if(kind===kinds[1]){prefs.visible=[...new Set([...prefs.visible,'ly'])];prefs.active='ly';if(prefs.layout==='split'&&!prefs.pair.includes('ly'))prefs.pair[1]='ly';applyPrefs();}const a=fields.lyrics;a.setRangeText((a.selectionStart?'\n':'')+'['+b.dataset.section+']\n',a.selectionStart,a.selectionEnd,'end');a.focus();changed();});
 $('focus-toggle').onclick=()=>{setEditorExpanded(true);const on=document.body.classList.toggle('focus-mode');$('focus-toggle').textContent=on?'離開專注':'專注編輯';$('focus-toggle').setAttribute('aria-pressed',String(on));};
-function draft(){const r={kind,prefs:cleanPrefs(prefs),first_written_at:firstWrittenAt};for(const [k,e] of Object.entries(fields))r[k]=e.value;for(const k of metaKeys())r[k]=$('meta-'+k).value;return r;}
+function draft(){const r={kind,prefs:cleanPrefs(prefs),first_written_at:firstWrittenAt};for(const [k,e] of Object.entries(fields))r[k]=e.value;for(const k of metaKeys()){const e=$('meta-'+k);r[k]=dropdownMetaKeys.includes(k)&&!e.hidden?e.value.trim():e.value;}return r;}
 // 寫作時間獨立於第一次儲存；修改次數只計算內容變更後成功儲存。
 function validTime(value){return typeof value==='string'&&Number.isFinite(Date.parse(value))?value:null;}
 function markFirstWritten(){
@@ -260,6 +297,7 @@ const record={...old,...r,
   records=old?records.map(x=>x.id===old.id?record:x):[record,...records];
   try{
     await persist(prev);selectedId=record.id;firstWrittenAt=record.first_written_at;dirty=false;
+    if(kind===kinds[1])buildMeta(currentRecord()||record);
     $('delete-button').disabled=false;$('delete-label').textContent='刪除';renderList();renderHistory();
     message(contentChanged?'作品已儲存至本機，雲端登入時會自動補傳。':'顯示設定已儲存，未增加修改次數。','success');autoBackup();localSaved();
   }catch(e){records=prev;renderHistory();message('儲存失敗：'+e.message,'error');}

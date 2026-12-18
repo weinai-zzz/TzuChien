@@ -229,3 +229,9 @@
 @media (max-width:800px) and (prefers-reduced-motion:reduce){
   body .app > .sidebar,body .app > .workspace{transition:none!important;}
 }
+
+/* 歌手／專輯：原生下拉選單及新增名稱欄位，沿用既有明暗配色。 */
+.extra-meta .meta-dropdown{min-width:0}
+.extra-meta .meta-dropdown label{margin-bottom:6px}
+.extra-meta .meta-dropdown .field-select{min-width:0;max-width:100%}
+.extra-meta .meta-dropdown .field-input[hidden]{display:none!important}
