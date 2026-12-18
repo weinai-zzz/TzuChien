@@ -263,23 +263,34 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
 
 @media (max-width: 800px) {
 
-    /* 編輯頁面 */
-  body .app > .workspace {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    padding: 0;
-    height: 100%;
-}
+    /* 只讓編輯頁配合動態可視高度；底部工具列與捲動區各佔一列。 */
+    body.mobile-detail-open .app {
+        bottom: auto;
+        height: 100dvh;
+        height: var(--visible-height, 100dvh);
+    }
 
-    /* 可上下捲動的內容 */
+    body .app > .workspace {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr);
+        overflow: hidden;
+        overflow: clip;
+        padding: 0;
+        height: 100%;
+    }
+
+    /* 可上下捲動的內容（隱藏捲動指示器，不關閉觸控捲動） */
     .workspace-scroll {
         display: block;
-        flex: 1 1 0;
+        grid-row: 1;
+        min-width: 0;
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
         overscroll-behavior: contain;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
 
         padding:
             calc(env(safe-area-inset-top, 0px) + 36px)
@@ -288,20 +299,33 @@ body.keyboard-open.mobile-detail-open .app > .workspace {
             max(12px, env(safe-area-inset-left));
     }
 
-    /* 底部工具列 */
-    body .workspace .editor-footer {
+    .workspace-scroll::-webkit-scrollbar {
+        display: none;
+        width: 0;
+        height: 0;
+    }
+
+    /* 底部工具列不屬於捲動區，禁止從工具列拖曳頁面。 */
+    body .workspace > .editor-footer {
         position: static;
         inset: auto;
-        flex: 0 0 auto;
+        grid-row: 2;
+        align-self: end;
         width: 100%;
+        min-width: 0;
         min-height: 0;
+        overflow: hidden;
+        overflow: clip;
+        touch-action: none;
 
         display: flex;
         flex-direction: column;
         align-items: stretch;
         gap: 8px;
 
-        padding: 10px 12px 10px;
+        padding: 10px max(12px, env(safe-area-inset-right))
+                 max(10px, env(safe-area-inset-bottom))
+                 max(12px, env(safe-area-inset-left));
 
         background: var(--paper);
         border-top: 1px solid var(--line);
